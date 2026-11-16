@@ -35,10 +35,20 @@ note = "'custom' and 'select' require alpha_uri"
 [params.max_resolution]
 label = "Max Resolution"
 type = "select"
-default = "1080"
+default = 1080
 options = [
-  { value = "720",  label = "720p" },
-  { value = "1080", label = "1080p · Default" },
+  { value = 720,  label = "720p" },
+  { value = 1080, label = "1080p · Default" },
+]
+
+[params.billing_unit]
+label = "Billing Unit"
+type = "select"
+default = "usd"
+hidden = true
+options = [
+  { value = "usd",     label = "USD · The key owner's Developer API account" },
+  { value = "credits", label = "Credits · The organization's credit pool" },
 ]
 
 [params.seed]

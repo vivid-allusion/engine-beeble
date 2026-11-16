@@ -1,0 +1,82 @@
+id = "sdr-to-hdr-2"
+label = "SDR to HDR · SwitchHDR 2.0"
+category = "VID"
+platform = "beeble"
+endpoint = "sdr_to_hdr/sdr-to-hdr-2"
+description = "Turn an SDR picture or clip into HDR in the chosen colour space; saves Beeble's hdr result. Async Product API: POST /v1/products/sdr_to_hdr/jobs, poll GET /v1/product-jobs/{id}. Bills Beeble credits."
+
+[general]
+image_url_param = "source"
+slots = []
+required_slots = ["source"]
+
+[params.generation_type]
+label = "Generation Type"
+type = "select"
+default = "video"
+hidden = true
+options = [
+  { value = "video", label = "Video" },
+  { value = "image", label = "Image" },
+]
+
+[params.max_resolution]
+label = "Max Resolution"
+type = "select"
+default = 1080
+options = [
+  { value = 720, label = "720p" },
+  { value = 1080, label = "1080p" },
+  { value = 2160, label = "2160p" },
+]
+
+[params.output_colorspace]
+label = "Output Colour Space"
+type = "select"
+default = "aces2065_1"
+options = [
+  { value = "aces2065_1", label = "ACES2065-1" },
+  { value = "acescg", label = "ACEScg" },
+  { value = "linear_srgb", label = "Linear sRGB" },
+]
+
+[params.prompt_over]
+label = "Prompt Over"
+type = "text"
+optional = true
+description = "Describe the overexposed areas"
+
+[params.prompt_under]
+label = "Prompt Under"
+type = "text"
+optional = true
+description = "Describe the underexposed areas"
+
+[params.billing_unit]
+label = "Billing Unit"
+type = "select"
+default = "credits"
+hidden = true
+options = [{ value = "credits", label = "Credits" }]
+
+[params.max_credits]
+label = "Max Credits"
+type = "integer"
+min = 0
+optional = true
+hidden = true
+description = "Beeble refuses the job if it would cost more credits than this."
+
+[params.callback_url]
+label = "Callback URL"
+type = "text"
+optional = true
+hidden = true
+description = "HTTPS webhook URL notified on completion or failure"
+
+[params.idempotency_key]
+label = "Idempotency Key"
+type = "text"
+optional = true
+hidden = true
+description = "Omitted → the engine sends a fresh key per job; retries of that job reuse it instead of double-charging"

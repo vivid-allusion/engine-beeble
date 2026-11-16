@@ -49,7 +49,7 @@ discover this Engine, load it via `engine_loader.py`, and call
 | **Docs** | https://developer.beeble.ai/docs |
 | **Base URL** | `https://api.beeble.ai/v1` |
 | **Auth** | `x-api-key` header |
-| **API style** | Async job API: `POST /v1/switchx/generations` → poll `GET /v1/switchx/generations/{job_id}` → download `output.render` |
+| **API style** | Async job API: `POST /v1/switchx/generations` → poll `GET /v1/switchx/generations/{job_id}` → download `output.render` (`switchx-image`/`switchx-video`). Product API for endpoints `<product>/<model_id>`: `POST /v1/products/{product}/jobs` → poll `GET /v1/product-jobs/{id}` until `success`; the `dap_` id is kept as `metadata["job_id"]` for a Finish's `parent_job_id` |
 
 ### Engine discovery
 
@@ -76,6 +76,7 @@ Generators find this Engine via `engine_loader.py`:
 | File | Purpose |
 |------|---------|
 | `engine_beeble/engine.py` | Engine implementation — all API calls live here |
+| `engine_beeble/product_api.py` | Product API payload, result pick and stop reasons |
 | `engine_beeble/datatypes.py` | InputFile, OutputFile, ProgressEvent, EngineError |
 | `engine_beeble/metadata.py` | Zero-dependency identity constants (studiolot reads this) |
 | `engine_beeble/__init__.py` | Re-exports Engine + all datatypes + `list_standby_profiles(media_type)` shelf selector |
@@ -83,6 +84,7 @@ Generators find this Engine via `engine_loader.py`:
 | `engine_beeble/profiles/standby/` | Publishable YAML profiles by category (IMG/VID) |
 | `tests/test_engine.py` | Unit tests (interface + job flow, fully mocked) |
 | `tests/test_endpoints.py` | TOML catalog integrity tests |
+| `tests/test_product_api.py` | Product API job flow (mocked) |
 | `pyproject.toml` | Package metadata, pip-installable |
 | `requirements.txt` | requests |
 

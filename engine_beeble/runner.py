@@ -79,8 +79,7 @@ def run_item(engine, session, item, idx, total, state) -> list[OutputFile]:
     expected = dest_dir / f"{ts}-{stem}-{idx}{ext}"
 
     prompt = f"{engine._prefix}{item.prompt}{engine._suffix}".strip()
-    has_reference_image = bool((item.references or {}).get("reference_image_uri"))
-    if not prompt and not has_reference_image:
+    if not prompt and engine._needs_prompt_or_reference(item):
         state.note_success()
         return [
             OutputFile(
@@ -97,19 +96,19 @@ def run_item(engine, session, item, idx, total, state) -> list[OutputFile]:
 
     try:
         payload = engine._build_beeble_payload(params, prompt, item, media_type)
-        if not payload.get(engine._source_key()):
+        if engine._missing_source(payload):
             state.note_success()
             return [
                 OutputFile(
                     source_path=item.path,
                     status="error",
-                    error_msg="Missing source media (source_uri required)",
+                    error_msg=f"Missing source media ({engine._source_key()} required)",
                     media_type=media_type,
                     expected_path=expected,
             )
             ]
 
-        saved = engine._run_job(
+        job_id, saved = engine._run_job(
             session,
             payload,
             media_type,
@@ -140,7 +139,7 @@ def run_item(engine, session, item, idx, total, state) -> list[OutputFile]:
                 path=saved_path,
                 status="ok",
                 media_type=media_type,
-                metadata={"api_payload": payload},
+                metadata={"api_payload": payload, "job_id": job_id},
             )
             for saved_path in saved
         ]

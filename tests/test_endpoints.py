@@ -29,10 +29,34 @@ def _load_all() -> dict[str, list[dict]]:
     return out
 
 
+PRODUCT_ENDPOINTS = {
+    "switchx/switchx-1.0",
+    "switchx/switchx-2.0",
+    "switchx/switchx-3.0",
+    "switchx_finish/switchx-2.0",
+    "switchx_finish/switchx-3.0",
+    "background_remover/matanyone",
+    "vfx_passes/switchlight-3",
+    "sdr_to_hdr/sdr-to-hdr-1",
+    "sdr_to_hdr/sdr-to-hdr-2",
+    "reframe/reframe-1",
+}
+SWITCHX_API = {"switchx-image", "switchx-video"}
+
+
+def _switchx_api():
+    return [(c, ep) for c, eps in _load_all().items() for ep in eps if ep["endpoint"] in SWITCHX_API]
+
+
+def _products():
+    return [ep for eps in _load_all().values() for ep in eps if "/" in ep["endpoint"]]
+
+
 def test_catalog_counts():
     catalog = _load_all()
-    assert len(catalog["IMG"]) == 1
-    assert len(catalog["VID"]) == 1
+    assert [ep["endpoint"] for ep in catalog["IMG"]] == ["switchx-image"]
+    assert {ep["endpoint"] for ep in catalog["VID"]} == PRODUCT_ENDPOINTS | {"switchx-video"}
+    assert len(catalog["VID"]) == len(PRODUCT_ENDPOINTS) + 1
     assert len(catalog["TXT"]) == 0
     assert len(catalog["VISION"]) == 0
 
@@ -80,30 +104,50 @@ def test_params_have_valid_types():
 
 
 def test_general_image_url_param_is_source_uri():
-    catalog = _load_all()
-    for category, entries in catalog.items():
-        for ep in entries:
-            general = ep.get("general", {})
-            assert general.get("image_url_param") == "source_uri", (
-                f"{ep['id']}: image_url_param must be source_uri"
-            )
-            assert "reference_image_uri" in general.get("slots", [])
-            assert "alpha_uri" in general.get("slots", [])
-            assert "source_uri" in general.get("required_slots", [])
+    for category, ep in _switchx_api():
+        general = ep.get("general", {})
+        assert general.get("image_url_param") == "source_uri", (
+            f"{ep['id']}: image_url_param must be source_uri"
+        )
+        assert "reference_image_uri" in general.get("slots", [])
+        assert "alpha_uri" in general.get("slots", [])
+        assert "source_uri" in general.get("required_slots", [])
 
 
 def test_generation_type_default_matches_category():
-    catalog = _load_all()
-    for category, entries in catalog.items():
-        for ep in entries:
+    for category, eps in _load_all().items():
+        for ep in eps:
+            if "generation_type" not in ep["params"]:
+                continue
             default = ep["params"]["generation_type"]["default"]
             expected = "video" if category == "VID" else "image"
             assert default == expected, f"{ep['id']}: generation_type default mismatch"
 
 
 def test_alpha_mode_options_cover_enum():
-    catalog = _load_all()
-    for category, entries in catalog.items():
-        for ep in entries:
-            values = [o["value"] for o in ep["params"]["alpha_mode"]["options"]]
-            assert values == ["auto", "fill", "select", "custom"]
+    for category, ep in _switchx_api():
+        values = [o["value"] for o in ep["params"]["alpha_mode"]["options"]]
+        assert values == ["auto", "fill", "select", "custom"]
+
+
+def test_switchx_api_resolution_is_a_number_and_billing_is_offered():
+    for category, ep in _switchx_api():
+        assert [o["value"] for o in ep["params"]["max_resolution"]["options"]] == [720, 1080]
+        assert ep["params"]["max_resolution"]["default"] == 1080
+        assert [o["value"] for o in ep["params"]["billing_unit"]["options"]] == ["usd", "credits"]
+
+
+def test_products_take_source_and_bill_credits():
+    for ep in _products():
+        params, general = ep["params"], ep.get("general", {})
+        assert [o["value"] for o in params["billing_unit"]["options"]] == ["credits"]
+        if ep["endpoint"].startswith("switchx_finish/"):
+            assert set(params) - {"billing_unit", "idempotency_key", "max_credits", "callback_url"} == {
+                "parent_job_id",
+                "target_resolution",
+            }
+            assert [o["value"] for o in params["target_resolution"]["options"]] == [1080, 2160]
+            assert general.get("slots") == [] and "image_url_param" not in general
+        else:
+            assert general["image_url_param"] == "source"
+            assert not set(general["slots"]) & {"source_uri", "reference_image_uri", "alpha_uri"}

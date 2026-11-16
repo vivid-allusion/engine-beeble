@@ -1,0 +1,50 @@
+id = "vfx-passes-switchlight-3"
+label = "VFX Passes · SwitchLight 3.0"
+category = "VID"
+platform = "beeble"
+endpoint = "vfx_passes/switchlight-3"
+description = "Split a picture or clip into VFX passes (base colour, depth, …); saves Beeble's all-passes archive. Async Product API: POST /v1/products/vfx_passes/jobs, poll GET /v1/product-jobs/{id}. Bills Beeble credits."
+
+[general]
+image_url_param = "source"
+slots = []
+required_slots = ["source"]
+
+[params.generation_type]
+label = "Generation Type"
+type = "select"
+default = "video"
+hidden = true
+options = [
+  { value = "video", label = "Video" },
+  { value = "image", label = "Image" },
+]
+
+[params.billing_unit]
+label = "Billing Unit"
+type = "select"
+default = "credits"
+hidden = true
+options = [{ value = "credits", label = "Credits" }]
+
+[params.max_credits]
+label = "Max Credits"
+type = "integer"
+min = 0
+optional = true
+hidden = true
+description = "Beeble refuses the job if it would cost more credits than this."
+
+[params.callback_url]
+label = "Callback URL"
+type = "text"
+optional = true
+hidden = true
+description = "HTTPS webhook URL notified on completion or failure"
+
+[params.idempotency_key]
+label = "Idempotency Key"
+type = "text"
+optional = true
+hidden = true
+description = "Omitted → the engine sends a fresh key per job; retries of that job reuse it instead of double-charging"

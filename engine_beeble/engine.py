@@ -7,13 +7,14 @@ from datetime import datetime
 from pathlib import Path
 
 from .datatypes import EngineError, InputFile, OutputFile, ProgressEvent
+from .product_api import PRODUCT_CREATE_PATH, PRODUCT_JOB_PATH, PRODUCT_STOPS, BeebleProductHelper
 from .profile_helpers import BeebleProfileHelper
 
 _CREATE_PATH = "/switchx/generations"
 _JOB_PATH = "/switchx/generations/{job_id}"
 
 
-class Engine(BeebleProfileHelper):
+class Engine(BeebleProductHelper, BeebleProfileHelper):
     PLATFORM: str = "beeble"
     PROVIDER_NAME: str = "Beeble"
     PROVIDER_HOMEPAGE: str = "https://beeble.ai"
@@ -79,8 +80,7 @@ class Engine(BeebleProfileHelper):
             expected = dest_dir / f"{ts}-{stem}-{idx}{ext}"
 
             prompt = f"{self._prefix}{item.prompt}{self._suffix}".strip()
-            has_reference_image = bool((item.references or {}).get("reference_image_uri"))
-            if not prompt and not has_reference_image:
+            if not prompt and self._needs_prompt_or_reference(item):
                 results.append(
                     OutputFile(
                         source_path=item.path,
@@ -97,19 +97,19 @@ class Engine(BeebleProfileHelper):
 
             try:
                 payload = self._build_beeble_payload(params, prompt, item, media_type)
-                if not payload.get(self._source_key()):
+                if self._missing_source(payload):
                     results.append(
                         OutputFile(
                             source_path=item.path,
                             status="error",
-                            error_msg="Missing source media (source_uri required)",
+                            error_msg=f"Missing source media ({self._source_key()} required)",
                             media_type=media_type,
                             expected_path=expected,
                         )
                     )
                     continue
 
-                saved = self._run_job(
+                job_id, saved = self._run_job(
                     session,
                     payload,
                     media_type,
@@ -140,7 +140,7 @@ class Engine(BeebleProfileHelper):
                                 path=saved_path,
                                 status="ok",
                                 media_type=media_type,
-                                metadata={"api_payload": payload},
+                                metadata={"api_payload": payload, "job_id": job_id},
                             )
                         )
                     continue
@@ -162,6 +162,8 @@ class Engine(BeebleProfileHelper):
     def _build_beeble_payload(
         self, params: dict, prompt: str, item: InputFile, media_type: str
     ) -> dict:
+        if self._product():
+            return self._build_product_payload(params, prompt, item, media_type)
         payload = dict(params)
         payload.pop("prompt_prefix", None)
         payload.pop("prompt_suffix", None)
@@ -223,8 +225,11 @@ class Engine(BeebleProfileHelper):
         rel_dir: str,
         expected: Path,
         save_alpha: bool = False,
-    ) -> list[Path]:
-        response = session.post(f"{self._base_url}{_CREATE_PATH}", json=payload, timeout=60)
+    ) -> tuple[str, list[Path]]:
+        product = self._product()
+        create_path = PRODUCT_CREATE_PATH.format(product=product) if product else _CREATE_PATH
+        job_path = PRODUCT_JOB_PATH if product else _JOB_PATH
+        response = session.post(f"{self._base_url}{create_path}", json=payload, timeout=60)
         if not response.ok:
             raise RuntimeError(self._error_text(response, f"Beeble HTTP {response.status_code}"))
         body = response.json()
@@ -239,7 +244,7 @@ class Engine(BeebleProfileHelper):
             if self._timeout and time.monotonic() - started > self._timeout:
                 raise RuntimeError(f"Job {job_id} timed out after {self._timeout}s")
             job_response = session.get(
-                f"{self._base_url}{_JOB_PATH.format(job_id=job_id)}", timeout=60
+                f"{self._base_url}{job_path.format(job_id=job_id)}", timeout=60
             )
             if not job_response.ok:
                 raise RuntimeError(
@@ -251,17 +256,17 @@ class Engine(BeebleProfileHelper):
             if progress != last_progress:
                 last_progress = progress
                 self._emit(f"{prefix} ⏳ Job {status} ({progress}%)")
-            if status == "completed":
+            if status == ("success" if product else "completed"):
                 self._emit(f"{prefix} ✅ Job completed")
-                output = job.get("output") or {}
-                render = output.get("render")
+                output = job.get("outputs" if product else "output") or {}
+                render = self._result_url(output)
                 if not render:
-                    return []
+                    return job_id, []
                 saved = self._download(
                     render, media_type, stem, idx, prefix, current, total, rel_dir, payload
                 )
                 alpha = output.get("alpha")
-                if save_alpha and alpha:
+                if save_alpha and alpha and alpha != render:
                     saved.extend(
                         self._download(
                             alpha,
@@ -276,9 +281,11 @@ class Engine(BeebleProfileHelper):
                             tag="-alpha",
                         )
                     )
-                return saved
-            if status == "failed":
+                return job_id, saved
+            if status == "failed" and not product:
                 raise RuntimeError(f"Job failed: {job.get('error') or 'unknown error'}")
+            if product and status in PRODUCT_STOPS:
+                raise RuntimeError(self._stop_message(job_id, job))
             time.sleep(self._poll_interval)
 
     def _download(
@@ -299,8 +306,11 @@ class Engine(BeebleProfileHelper):
 
         ts = datetime.now().strftime("%y%m%d_%H%M%S")
         self._emit(f"{prefix} ⬇️  Downloading...")
-        with urllib.request.urlopen(url, timeout=300) as stream:
-            data = stream.read()
+        if self._product():
+            data = self._fetch_product_result(url)
+        else:
+            with urllib.request.urlopen(url, timeout=300) as stream:
+                data = stream.read()
         ext = self._sniff_extension(data, media_type)
         dest = dest_dir / f"{ts}-{stem}-{idx}{tag}{ext}"
         with open(dest, "wb") as f:
@@ -327,15 +337,11 @@ class Engine(BeebleProfileHelper):
             return ".webp"
         if data[4:8] == b"ftyp":
             return ".mp4"
-        output_format = (
-            str(self._profile.get("parameters", {}).get("output_format", "") or "")
-            .strip()
-            .lstrip(".")
-            .lower()
-        )
-        if output_format and all(c.isalnum() for c in output_format):
-            return f".{output_format}"
-        return ".mp4" if media_type == "video" else ".png"
+        if data.startswith(b"PK\x03\x04"):
+            return ".zip"
+        if data.startswith(b"\x76\x2f\x31\x01"):
+            return ".exr"
+        return self._default_extension(media_type)
 
     def _error_text(self, response, fallback: str) -> str:
         try:

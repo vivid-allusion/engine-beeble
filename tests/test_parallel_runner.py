@@ -30,7 +30,7 @@ def inputs_stub(n=3):
 
 
 def base_profile(**extra):
-    return {"endpoint": "test/model", "media_type": "image", "parameters": {"source_uri": "https://example.com/src.png"}, **extra}
+    return {"endpoint": "switchx-image", "media_type": "image", "parameters": {"source_uri": "https://example.com/src.png"}, **extra}
 
 
 def run_engine(profile, out_dir, behavior, n=3, frozen=True):
@@ -56,7 +56,7 @@ def run_engine(profile, out_dir, behavior, n=3, frozen=True):
                 raise_ = behavior(index=idx, item=items[idx])
                 if raise_ is not None:
                     raise raise_
-                return [expected]
+                return "job_x", [expected]
 
             engine._run_job = seq_job
 

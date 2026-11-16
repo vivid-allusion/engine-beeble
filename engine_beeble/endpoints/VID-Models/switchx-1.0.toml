@@ -1,0 +1,85 @@
+id = "switchx-1.0"
+label = "SwitchX 1.0"
+category = "VID"
+platform = "beeble"
+endpoint = "switchx/switchx-1.0"
+description = "Re-skin and relight a shot from a prompt and/or reference image, keeping the subject's pixels. Async Product API: POST /v1/products/switchx/jobs, poll GET /v1/product-jobs/{id}. Bills Beeble credits."
+
+[general]
+image_url_param = "source"
+slots = ["reference_image", "alpha", "alpha_keyframe"]
+required_slots = ["source"]
+
+[params.generation_type]
+label = "Generation Type"
+type = "select"
+default = "video"
+hidden = true
+options = [
+  { value = "video", label = "Video" },
+  { value = "image", label = "Image" },
+]
+
+[params.alpha_mode]
+label = "Alpha Mode"
+type = "select"
+default = "auto"
+options = [
+  { value = "auto", label = "Auto · AI detects the foreground" },
+  { value = "fill", label = "Fill · Keep the scene as-is" },
+  { value = "custom", label = "Custom · Full mask (alpha)" },
+  { value = "keyframe", label = "Keyframe · One masked frame (alpha_keyframe)" },
+]
+
+[params.alpha_keyframe_index]
+label = "Alpha Keyframe Index"
+type = "integer"
+min = 0
+optional = true
+hidden = true
+description = "0-based frame the alpha_keyframe mask belongs to"
+
+[params.max_resolution]
+label = "Max Resolution"
+type = "select"
+default = 1080
+options = [
+  { value = 720, label = "720p" },
+  { value = 1080, label = "1080p" },
+]
+
+[params.save_alpha]
+label = "Save Alpha Matte"
+type = "boolean"
+default = false
+hidden = true
+description = "Also download the output alpha matte. Never sent to the API — engine-side only."
+
+[params.billing_unit]
+label = "Billing Unit"
+type = "select"
+default = "credits"
+hidden = true
+options = [{ value = "credits", label = "Credits" }]
+
+[params.max_credits]
+label = "Max Credits"
+type = "integer"
+min = 0
+optional = true
+hidden = true
+description = "Beeble refuses the job if it would cost more credits than this."
+
+[params.callback_url]
+label = "Callback URL"
+type = "text"
+optional = true
+hidden = true
+description = "HTTPS webhook URL notified on completion or failure"
+
+[params.idempotency_key]
+label = "Idempotency Key"
+type = "text"
+optional = true
+hidden = true
+description = "Omitted → the engine sends a fresh key per job; retries of that job reuse it instead of double-charging"
