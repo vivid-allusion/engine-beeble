@@ -115,6 +115,16 @@ def test_saves_the_product_result_not_the_preview(tmp_path):
     assert results[0].status == "ok"
 
 
+def test_each_product_saves_its_own_output_even_beside_a_render(tmp_path):
+    item = InputFile(path=Path("b.md"), prompt="", reference_urls=[SHOT])
+    outputs = {"render": "https://x/r.mp4", "alpha": "https://x/a.mp4", "all": "https://x/all.zip"}
+    for endpoint, want in (("background_remover/matanyone", "https://x/a.mp4"),
+                           ("vfx_passes/switchlight-3", "https://x/all.zip")):
+        _, _, mock_requests = _run(tmp_path, endpoint, item,
+                                   final={"id": "dap_1", "status": "success", "outputs": outputs})
+        assert [c.args[0] for c in mock_requests.get.call_args_list] == [want]
+
+
 def test_missing_source_is_an_error_before_posting(tmp_path):
     item = InputFile(path=Path("b.md"), prompt="warm")
     results, session, _ = _run(tmp_path, "switchx/switchx-1.0", item)
@@ -137,6 +147,6 @@ def test_parallel_run_keeps_job_id_and_finish_inputs(tmp_path):
     item = InputFile(path=Path("b.md"), prompt="earlier", reference_urls=[SHOT])
     params = {"parent_job_id": "dap_parent", "target_resolution": 1080}
     results, session, _ = _run(tmp_path, "switchx_finish/switchx-3.0", item,
-                               {**params, "save_alpha": False}, profile={"concurrency": 2})
+                               params, profile={"concurrency": 2})
     assert _body(session)["inputs"] == params
     assert results[0].metadata["job_id"] == "dap_1"

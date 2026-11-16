@@ -10,7 +10,14 @@ _PRODUCT_REQUEST_FIELDS = ("billing_unit", "idempotency_key", "max_credits", "ca
 # Beeble's product pages document no prompt input for these.
 _PROMPTLESS_PRODUCTS = ("switchx_finish", "background_remover", "vfx_passes", "sdr_to_hdr")
 _LIST_SLOTS = ("additional_reference_image",)
-PRODUCT_OUTPUTS = ("render", "hdr", "all", "alpha")
+PRODUCT_OUTPUTS = {
+    "switchx": "render",
+    "switchx_finish": "render",
+    "reframe": "render",
+    "background_remover": "alpha",
+    "vfx_passes": "all",
+    "sdr_to_hdr": "hdr",
+}
 PRODUCT_STOPS = {
     "failed": "failed",
     "cancelled": "was cancelled",
@@ -45,7 +52,7 @@ class BeebleProductHelper:
         body = {"model_id": self._profile["endpoint"].split("/", 1)[1], "billing_unit": "credits"}
         inputs = {}
         for key, value in params.items():
-            if key in ("prompt_prefix", "prompt_suffix", "save_alpha"):
+            if key in ("prompt_prefix", "prompt_suffix"):
                 continue
             (body if key in _PRODUCT_REQUEST_FIELDS else inputs)[key] = value
         if not body.get("idempotency_key"):
@@ -73,8 +80,8 @@ class BeebleProductHelper:
         return f"{message}: {reason}" if reason else message
 
     def _result_url(self, output: dict) -> str | None:
-        keys = PRODUCT_OUTPUTS if self._product() else ("render",)
-        return next((output[k] for k in keys if isinstance(output.get(k), str)), None)
+        url = output.get(PRODUCT_OUTPUTS.get(self._product(), "render"))
+        return url if isinstance(url, str) else None
 
     def _fetch_product_result(self, url: str) -> bytes:
         import requests

@@ -61,13 +61,6 @@ type = "boolean"
 optional = true
 description = "Follow the source camera's movement"
 
-[params.save_alpha]
-label = "Save Alpha Matte"
-type = "boolean"
-default = false
-hidden = true
-description = "Also download the output alpha matte. Never sent to the API — engine-side only."
-
 [params.billing_unit]
 label = "Billing Unit"
 type = "select"

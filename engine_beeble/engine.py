@@ -266,7 +266,7 @@ class Engine(BeebleProductHelper, BeebleProfileHelper):
                     render, media_type, stem, idx, prefix, current, total, rel_dir, payload
                 )
                 alpha = output.get("alpha")
-                if save_alpha and alpha and alpha != render:
+                if save_alpha and alpha:
                     saved.extend(
                         self._download(
                             alpha,

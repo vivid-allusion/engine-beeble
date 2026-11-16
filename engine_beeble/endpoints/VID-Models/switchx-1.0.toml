@@ -48,13 +48,6 @@ options = [
   { value = 1080, label = "1080p" },
 ]
 
-[params.save_alpha]
-label = "Save Alpha Matte"
-type = "boolean"
-default = false
-hidden = true
-description = "Also download the output alpha matte. Never sent to the API — engine-side only."
-
 [params.billing_unit]
 label = "Billing Unit"
 type = "select"
