@@ -9,6 +9,7 @@ from pathlib import Path
 from .datatypes import EngineError, InputFile, OutputFile, ProgressEvent
 from .product_api import PRODUCT_CREATE_PATH, PRODUCT_JOB_PATH, PRODUCT_STOPS, BeebleProductHelper
 from .profile_helpers import BeebleProfileHelper
+from .safe_write import write_atomic
 
 _CREATE_PATH = "/switchx/generations"
 _JOB_PATH = "/switchx/generations/{job_id}"
@@ -313,8 +314,7 @@ class Engine(BeebleProductHelper, BeebleProfileHelper):
                 data = stream.read()
         ext = self._sniff_extension(data, media_type)
         dest = dest_dir / f"{ts}-{stem}-{idx}{tag}{ext}"
-        with open(dest, "wb") as f:
-            f.write(data)
+        write_atomic(dest, data)
         self._emit(
             f"{prefix} 💾 Saved: {dest.name}",
             current=current,
