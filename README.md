@@ -3,12 +3,11 @@
 Engine wrapper for the [Beeble AI](https://beeble.ai) API — SwitchX video
 and image compositing.
 
-Part of the [studiolot](https://github.com/vivid-allusion/studiolot) Generator /
-Engine / SDK architecture. This repo wraps the Beeble REST API behind the
+Part of Helmer's Generator / Engine / SDK architecture. This repo wraps the Beeble REST API behind the
 uniform interface that Generators (Image Generator, Video Generator, etc.) call.
 The Generator never talks to Beeble directly — it calls this Engine.
 
-See `docs/architecture/ENGINE_CONTRACT.md` in the studiolot repo for the full
+See `docs/architecture/ENGINE_CONTRACT.md` in helmer-transceiver for the full
 interface contract.
 
 ## Quick start
@@ -137,7 +136,7 @@ engine-beeble/
 │   ├── __init__.py          ← re-exports Engine, InputFile, OutputFile, etc.
 │   ├── engine.py            ← Engine class — all Beeble API calls live here
 │   ├── datatypes.py         ← InputFile, OutputFile, ProgressEvent, EngineError
-│   ├── metadata.py          ← zero-dependency constants (studiolot imports this)
+│   ├── metadata.py          ← zero-dependency constants (the Transceiver imports this)
 │   ├── endpoints/
 │   │   ├── IMG-Models/      ← switchx-image.toml
 │   │   ├── VID-Models/      ← switchx-video.toml
@@ -151,7 +150,7 @@ engine-beeble/
 └── README.md
 ```
 
-See `docs/architecture/ENGINE_CONTRACT.md` §6 in studiolot.
+See `docs/architecture/ENGINE_CONTRACT.md` §6 in helmer-transceiver.
 
 ## License
 

@@ -1,12 +1,12 @@
 ## Architecture: Engine SDK Wrapper
 
-This repo is an **Engine** in the studiolot ecosystem. It wraps the **Beeble**
+This repo is an **Engine** in the Helmer ecosystem. It wraps the **Beeble**
 API (SwitchX compositing) and exposes a uniform interface that Generators call.
 
 ### The layers
 
 ```
-studiolot (TUI) → Generator (script) → **Beeble Engine** → Provider API
+Helmer → Transceiver (helmer-transceiver) → Generator (Image or Video Generator) → **Beeble Engine** → Provider API
 ```
 
 Generators like Image Generator and Video Generator are SDK-agnostic. They
@@ -27,8 +27,8 @@ discover this Engine, load it via `engine_loader.py`, and call
   API key, invalid profile.
 - **`datatypes.py`** defines InputFile, OutputFile, ProgressEvent,
   EngineError — the gold engine-replicate interface, verbatim.
-- **`metadata.py`** is zero-dependency (stdlib only). studiolot imports this
-  (NOT engine.py) to read PROVIDER_NAME for the TUI label.
+- **`metadata.py`** is zero-dependency (stdlib only). The Transceiver imports this
+  (NOT engine.py) to read PROVIDER_NAME.
 - **`endpoints/`** TOMLs are the model catalog. One file per model, defining
   valid parameter ranges. Generated from the provider's own docs snapshot
   (engine-beeble-docs repo) + the published OpenAPI spec — never invented.
@@ -57,7 +57,7 @@ Generators find this Engine via `engine_loader.py`:
 - Repo directory: `engine-beeble`
 - Python package: `engine_beeble`
 - `engine_loader.py` handles the hyphen→underscore mapping
-- Discovery order: local clone in `00_APPLICATIONS/ENGINES/` first, pip-installed package as fallback
+- Discovery order: the project's `.00_TOOLS/GENERATORS/ENGINES/` first, pip-installed package as fallback
 
 ### Media routing (SwitchX specifics)
 
@@ -78,7 +78,7 @@ Generators find this Engine via `engine_loader.py`:
 | `engine_beeble/engine.py` | Engine implementation — all API calls live here |
 | `engine_beeble/product_api.py` | Product API payload, result pick and stop reasons |
 | `engine_beeble/datatypes.py` | InputFile, OutputFile, ProgressEvent, EngineError |
-| `engine_beeble/metadata.py` | Zero-dependency identity constants (studiolot reads this) |
+| `engine_beeble/metadata.py` | Zero-dependency identity constants (the Transceiver reads this) |
 | `engine_beeble/__init__.py` | Re-exports Engine + all datatypes + `list_standby_profiles(media_type)` shelf selector |
 | `engine_beeble/endpoints/` | TOML model catalog (IMG/VID) |
 | `engine_beeble/profiles/standby/` | Publishable YAML profiles by category (IMG/VID) |
@@ -90,19 +90,7 @@ Generators find this Engine via `engine_loader.py`:
 
 ### Reference
 
-Full contract: `~/Nextcloud/00-DEVELOPMENT/MISC_DEV_TOOLS/studiolot/docs/architecture/ENGINE_CONTRACT.md`
-Docs snapshot: `~/Nextcloud/00-PRODUCTION/GAI_ENGINES/engine-beeble-docs/`
+Full contract: `docs/architecture/ENGINE_CONTRACT.md` in helmer-transceiver
 OpenAPI spec: `https://api.beeble.ai/developer-api-docs/openapi.json`
 
-### Session History
-
-- 2026-09-06 — Created engine-beeble: gold-parity interface (engine-replicate
-  datatypes verbatim), async job client (POST /v1/switchx/generations → poll
-  → download render), `x-api-key` auth, SwitchX media routing (source_uri +
-  reference_image_uri/alpha_uri named slots, optional prompt), 2-model TOML
-  catalog generated from the docs snapshot + OpenAPI spec, VID/IMG standby
-  shelves, 62 tests green. Live smoke test + ★ human review pending — no API
-  key yet.
-- 2026-09-06 — Standby YAMLs made exhaustive (all alpha_mode/max_resolution
-  values + advanced options as comments). IMG model briefly removed for a
-  video-only pass, then restored — both IMG (FC) and VID (MC) ships.
+Session history: `docs/HISTORY.md`.
