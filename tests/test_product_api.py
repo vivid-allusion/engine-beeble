@@ -150,3 +150,14 @@ def test_parallel_run_keeps_job_id_and_finish_inputs(tmp_path):
                                params, profile={"concurrency": 2})
     assert _body(session)["inputs"] == params
     assert results[0].metadata["job_id"] == "dap_1"
+
+
+def test_blank_settings_are_left_out_and_zero_and_false_stay(tmp_path):
+    item = InputFile(path=Path("b.md"), prompt="warm", reference_urls=[SHOT])
+    params = {"seed": "", "mode": " ", "max_credits": None, "callback_url": "", "camera_tracking": False, "x": 0}
+    _, session, _ = _run(tmp_path, "switchx/switchx-2.0", item, params)
+    body = _body(session)
+    sent = {**body, **body["inputs"]}
+    assert not {"seed", "mode", "max_credits", "callback_url"} & set(sent)
+    assert sent["camera_tracking"] is False and sent["x"] == 0
+

@@ -487,6 +487,24 @@ class TestEngineJobFlow:
         assert payload["max_resolution"] == 720
         assert payload["seed"] == 42
 
+    def test_blank_settings_left_out_zero_and_false_stay(self, tmp_path):
+        _, session = self._run(
+            tmp_path,
+            [InputFile(path=Path("b.md"), prompt="test", reference_urls=["https://s.example/v.mp4"])],
+            profile={
+                "parameters": {
+                    "seed": "",
+                    "alpha_keyframe_index": "   ",
+                    "callback_url": None,
+                    "max_resolution": 0,
+                    "flag": False,
+                }
+            },
+        )
+        payload = session.post.call_args.kwargs["json"]
+        assert not {"seed", "alpha_keyframe_index", "callback_url"} & set(payload)
+        assert payload["max_resolution"] == 0 and payload["flag"] is False
+
     def test_prompt_prefix_suffix_not_sent(self, tmp_path):
         results, session = self._run(
             tmp_path,

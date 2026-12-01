@@ -163,6 +163,12 @@ class Engine(BeebleProductHelper, BeebleProfileHelper):
     def _build_beeble_payload(
         self, params: dict, prompt: str, item: InputFile, media_type: str
     ) -> dict:
+        # A blank setting means "not set": leave it out rather than send it.
+        params = {
+            k: v
+            for k, v in params.items()
+            if v is not None and not (isinstance(v, str) and not v.strip())
+        }
         if self._product():
             return self._build_product_payload(params, prompt, item, media_type)
         payload = dict(params)
