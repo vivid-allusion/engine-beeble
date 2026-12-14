@@ -78,7 +78,7 @@ Generators find this Engine via `engine_loader.py`:
 | `engine_beeble/engine.py` | Engine implementation — all API calls live here |
 | `engine_beeble/product_api.py` | Product API payload, result pick and stop reasons |
 | `engine_beeble/datatypes.py` | InputFile, OutputFile, ProgressEvent, EngineError |
-| `engine_beeble/metadata.py` | Zero-dependency identity constants (the Transceiver reads this) |
+| `engine_beeble/metadata.py` | Zero-dependency identity constants, `SERVICE_REGIONS` and `REFUSED_COUNTRIES` (the Transceiver reads this) |
 | `engine_beeble/__init__.py` | Re-exports Engine + all datatypes + `list_standby_profiles(media_type)` shelf selector |
 | `engine_beeble/endpoints/` | TOML model catalog (IMG/VID) |
 | `engine_beeble/profiles/standby/` | Publishable YAML profiles by category (IMG/VID) |
