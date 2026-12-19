@@ -1,12 +1,12 @@
 ## Architecture: Engine SDK Wrapper
 
-This repo is an **Engine** in the Helmer ecosystem. It wraps the **Beeble**
+This repo is an **Engine** in a host app ecosystem. It wraps the **Beeble**
 API (SwitchX compositing) and exposes a uniform interface that Generators call.
 
 ### The layers
 
 ```
-Helmer → Transceiver (helmer-transceiver) → Generator (Image or Video Generator) → **Beeble Engine** → Provider API
+Host app → Transceiver → Generator (Image or Video Generator) → **Beeble Engine** → Provider API
 ```
 
 Generators like Image Generator and Video Generator are SDK-agnostic. They
@@ -90,7 +90,7 @@ Generators find this Engine via `engine_loader.py`:
 
 ### Reference
 
-Full contract: `docs/architecture/ENGINE_CONTRACT.md` in helmer-transceiver
+Full contract: the Transceiver's engine contract
 OpenAPI spec: `https://api.beeble.ai/developer-api-docs/openapi.json`
 
 Session history: `docs/HISTORY.md`.

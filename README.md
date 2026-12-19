@@ -3,11 +3,11 @@
 Engine wrapper for the [Beeble AI](https://beeble.ai) API — SwitchX video
 and image compositing.
 
-Part of Helmer's Generator / Engine / SDK architecture. This repo wraps the Beeble REST API behind the
+Part of the host app's Generator / Engine / SDK architecture. This repo wraps the Beeble REST API behind the
 uniform interface that Generators (Image Generator, Video Generator, etc.) call.
 The Generator never talks to Beeble directly — it calls this Engine.
 
-See `docs/architecture/ENGINE_CONTRACT.md` in helmer-transceiver for the full
+See the Transceiver's engine contract for the full
 interface contract.
 
 ## Quick start
@@ -150,7 +150,7 @@ engine-beeble/
 └── README.md
 ```
 
-See `docs/architecture/ENGINE_CONTRACT.md` §6 in helmer-transceiver.
+See the engine contract §6.
 
 ## License
 
