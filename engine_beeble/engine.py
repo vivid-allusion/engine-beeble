@@ -1,5 +1,6 @@
 import importlib
 import os
+import ssl
 import time
 import urllib.request
 from collections.abc import Callable
@@ -316,7 +317,14 @@ class Engine(BeebleProductHelper, BeebleProfileHelper):
         if self._product():
             data = self._fetch_product_result(url)
         else:
-            with urllib.request.urlopen(url, timeout=300) as stream:
+            # Windows' system store can lack roots that certifi has.
+            try:
+                import certifi
+
+                context = ssl.create_default_context(cafile=certifi.where())
+            except ImportError:
+                context = None
+            with urllib.request.urlopen(url, timeout=300, context=context) as stream:
                 data = stream.read()
         ext = self._sniff_extension(data, media_type)
         dest = dest_dir / f"{ts}-{stem}-{idx}{tag}{ext}"
